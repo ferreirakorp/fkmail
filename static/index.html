@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#f8fafc" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>FerreiraKorp Mail</title>
+  <style>
+    :root { --bg:#f8fafc; --card:#ffffff; --bd:#d1d5db; --fg:#111827; --mut:#6b7280; --acc:#2563eb; --ok:#16a34a; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--fg); min-height:100vh; }
+    .auth-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+    .auth-box { width:100%; max-width:360px; background:var(--card); border:1px solid #e5e7eb; border-radius:14px; padding:28px 24px; box-shadow:0 4px 20px rgba(0,0,0,0.04); }
+    .auth-title { text-align:center; font-size:20px; font-weight:600; margin:0 0 22px; }
+    .field { position:relative; margin-bottom:14px; }
+    .field input { width:100%; padding:14px 12px; border:1px solid var(--bd); border-radius:8px; background:var(--card); color:var(--fg); font-size:14px; outline:none; transition:border-color .15s; }
+    .field input:focus { border-color:var(--acc); }
+    .field label { position:absolute; left:12px; top:50%; transform:translateY(-50%); background:var(--card); padding:0 4px; color:var(--mut); font-size:14px; pointer-events:none; transition:all .15s ease; }
+    .field input:focus + label,
+    .field input:not(:placeholder-shown) + label { top:0; font-size:11px; color:var(--acc); }
+    .btn { width:100%; padding:11px; border-radius:8px; border:none; background:var(--acc); color:#fff; font-size:14px; font-weight:600; cursor:pointer; }
+    .btn.sec { background:#e5e7eb; color:var(--fg); }
+    .btn.sm { padding:5px 10px; font-size:12px; width:auto; }
+    .wrap { max-width:760px; margin:0 auto; padding:16px; }
+    .card { background:var(--card); border:1px solid #e5e7eb; border-radius:12px; padding:16px; margin-bottom:14px; }
+    h2,h3 { margin:0 0 10px; font-weight:600; }
+    input.std,textarea,select { width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--bd); background:var(--card); color:var(--fg); font-size:14px; margin-bottom:10px; }
+    .row { display:flex; gap:8px; align-items:center; }
+    .row > * { flex:1; }
+    .pill { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; font-size:12px; background:#e5e7eb; color:var(--fg); cursor:pointer; margin:0 6px 6px 0; }
+    .pill.active { background:var(--acc); color:#fff; }
+    .pill .del { font-weight:700; opacity:0.7; padding:0 2px; }
+    .pill .del:hover { opacity:1; }
+    .msg { border-top:1px solid #e5e7eb; padding:10px 0; }
+    .msg:first-child { border-top:none; }
+    .mut { color:var(--mut); font-size:12px; }
+    .hidden { display:none !important; }
+    .sig-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .sig-preview { background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:12px; margin-top:8px; font-size:13px; }
+    .chk { display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:10px; cursor:pointer; }
+    .chk input { width:auto; margin:0; }
+    .img-strip { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+    .img-thumb { position:relative; width:76px; height:76px; border:1px solid var(--bd); border-radius:8px; overflow:hidden; background:#f9fafb; }
+    .img-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+    .img-thumb button { position:absolute; top:2px; right:2px; width:20px; height:20px; border:none; border-radius:999px; background:rgba(0,0,0,0.65); color:#fff; font-size:12px; line-height:1; cursor:pointer; padding:0; }
+    .msg-imgs { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .msg-imgs img { max-width:220px; max-height:180px; border-radius:8px; border:1px solid #e5e7eb; object-fit:contain; }
+  </style>
+</head>
+<body>
+
+<div id="authCard" class="auth-wrap">
+  <div class="auth-box">
+    <h1 class="auth-title">Iniciar sessão</h1>
+    <div id="stepEmail">
+      <div class="field">
+        <input id="authEmail" type="email" placeholder=" " autocomplete="email" />
+        <label for="authEmail">Email</label>
+      </div>
+      <button class="btn" onclick="requestOtp()">Enviar código</button>
+    </div>
+    <div id="otpBox" class="hidden">
+      <div class="field">
+        <input id="authCode" type="text" placeholder=" " maxlength="6" inputmode="numeric" />
+        <label for="authCode">Código (6 dígitos)</label>
+      </div>
+      <button class="btn" onclick="verifyOtp()">Entrar</button>
+    </div>
+    <div id="authMsg" class="mut" style="text-align:center;margin-top:10px"></div>
+  </div>
+</div>
+
+<div id="appBox" class="wrap hidden">
+  <div class="row" style="margin-bottom:12px">
+    <h2 style="margin:0">FerreiraKorp Mail <span id="liveDot" class="mut" style="color:var(--ok)">● Live</span></h2>
+    <button class="btn sec sm" onclick="toggleSigPanel()">Assinatura</button>
+    <button class="btn sec sm" onclick="logout()">Sair</button>
+  </div>
+
+  <div id="sigPanel" class="card hidden">
+    <h3>Assinatura (Variáveis Editáveis)</h3>
+    <div class="sig-grid">
+      <div><div class="mut"><code>{{name}}</code> (Título)</div><input id="sig_name" class="std" oninput="previewSig()" /></div>
+      <div><div class="mut"><code>{{role}}</code> (Subtítulo)</div><input id="sig_role" class="std" oninput="previewSig()" /></div>
+      <div><div class="mut"><code>{{phone}}</code> (Telefone)</div><input id="sig_phone" class="std" oninput="previewSig()" /></div>
+      <div><div class="mut"><code>{{location}}</code> (Localização)</div><input id="sig_location" class="std" oninput="previewSig()" /></div>
+      <div><div class="mut"><code>{{website}}</code> (Site)</div><input id="sig_website" class="std" oninput="previewSig()" /></div>
+      <div><div class="mut"><code>{{email}}</code> (Auto da caixa)</div><input class="std" value="(caixa selecionada)" disabled /></div>
+    </div>
+    <div class="sig-grid" style="margin-bottom:10px">
+      <div>
+        <div class="mut"><code>{{logo}}</code> (Imagem 1 — Logo/Avatar)</div>
+        <input type="file" id="sigLogoFile" accept="image/*" class="std" onchange="uploadSigImg(this,'sig_logo')" />
+        <input type="hidden" id="sig_logo" />
+        <button type="button" class="btn sec sm" onclick="clearSigImg('sig_logo')">Limpar Logo</button>
+      </div>
+      <div>
+        <div class="mut"><code>{{banner}}</code> (Imagem 2 — Banner Corporativo)</div>
+        <input type="file" id="sigBannerFile" accept="image/*" class="std" onchange="uploadSigImg(this,'sig_banner')" />
+        <input type="hidden" id="sig_banner" />
+        <button type="button" class="btn sec sm" onclick="clearSigImg('sig_banner')">Limpar Banner</button>
+      </div>
+    </div>
+    <button class="btn sm" onclick="saveSig()">Guardar Variáveis</button>
+    <div id="sigPreview" class="sig-preview"></div>
+  </div>
+
+  <div class="card">
+    <h3>Caixas (@ferreirakorp.com)</h3>
+    <div id="inboxList"></div>
+    <div id="inboxSigRow" class="mut" style="margin:6px 0 10px"></div>
+    <div class="row">
+      <input id="newInbox" class="std" placeholder="ex: teste (cria teste@ferreirakorp.com)" style="margin:0" />
+      <button class="btn" onclick="createInbox()" style="max-width:140px;margin:0">Criar Caixa</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Enviar Email</h3>
+    <div class="row">
+      <select id="fromAddr" onchange="syncComposeSig()"></select>
+      <input id="fromName" class="std" placeholder="Nome de exibição (ex: Leonel Ferreira)" style="margin:0 0 10px 0" />
+    </div>
+    <input id="toAddr" class="std" type="email" placeholder="Para" />
+    <input id="subj" class="std" placeholder="Assunto" />
+    <textarea id="bodyTxt" rows="4" placeholder="Mensagem..." onpaste="handleBodyPaste(event)"></textarea>
+    <div style="margin-bottom:10px">
+      <div class="row" style="margin-bottom:6px">
+        <label class="btn sec sm" style="text-align:center;cursor:pointer;flex:0 0 auto">
+          + Inserir imagens (máx. 2)
+          <input type="file" id="composeImgInput" accept="image/*" multiple style="display:none" onchange="addComposeImages(this.files);this.value=''" />
+        </label>
+        <span id="imgCountHint" class="mut">0/2 imagens</span>
+      </div>
+      <div id="composeImgPreview" class="img-strip"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="includeSig" checked /> Incluir assinatura neste email</label>
+    <button class="btn" onclick="sendMail()">Enviar</button>
+    <div id="sendMsg" class="mut" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <button id="tabIn" class="btn" onclick="setDir('in')">Inbox</button>
+      <button id="tabOut" class="btn sec" onclick="setDir('out')">Outbox</button>
+      <button class="btn sec" onclick="loadMessages()" style="max-width:110px">Atualizar</button>
+    </div>
+    <div id="msgList" class="mut">A carregar...</div>
+  </div>
+</div>
+
+<script>
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{});
+let curInbox = "";
+let curDir = "in";
+let inboxesCache = [];
+let evtSrc = null;
+let composeImages = [];
+
+function escHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+
+function addComposeImages(fileList) {
+  const files = Array.from(fileList || []).filter(f => f.type && f.type.startsWith("image/"));
+  for (const f of files) {
+    if (composeImages.length >= 2) {
+      document.getElementById("sendMsg").textContent = "Máximo de 2 imagens por email.";
+      break;
+    }
+    const r = new FileReader();
+    r.onload = () => {
+      if (composeImages.length < 2) {
+        composeImages.push({ name: f.name || `imagem_${composeImages.length+1}.png`, data_url: r.result });
+        renderComposeImages();
+      }
+    };
+    r.readAsDataURL(f);
+  }
+}
+
+function handleBodyPaste(e) {
+  const items = e.clipboardData && e.clipboardData.items ? Array.from(e.clipboardData.items) : [];
+  const imgFiles = items.filter(it => it.type && it.type.startsWith("image/")).map(it => it.getAsFile()).filter(Boolean);
+  if (imgFiles.length) {
+    e.preventDefault();
+    addComposeImages(imgFiles);
+  }
+}
+
+function removeComposeImage(idx) {
+  composeImages.splice(idx, 1);
+  renderComposeImages();
+}
+
+function renderComposeImages() {
+  document.getElementById("imgCountHint").textContent = `${composeImages.length}/2 imagens`;
+  document.getElementById("composeImgPreview").innerHTML = composeImages.map((im, idx) =>
+    `<div class="img-thumb"><img src="${im.data_url}" alt="${escHtml(im.name)}" /><button type="button" onclick="removeComposeImage(${idx})">×</button></div>`
+  ).join("");
+}
+
+async function api(url, opts={}) {
+  const r = await fetch(url, { cache: "no-store", headers: {"Content-Type":"application/json"}, ...opts });
+  return { status: r.status, data: await r.json().catch(()=>({})) };
+}
+
+async function init() {
+  const { data } = await api("/api/auth/me");
+  if (data.authenticated) showApp();
+}
+
+async function requestOtp() {
+  const email = document.getElementById("authEmail").value.trim();
+  const { status, data } = await api("/api/auth/request-otp", { method:"POST", body: JSON.stringify({email}) });
+  document.getElementById("authMsg").textContent = status === 200 ? "Código enviado para o teu email." : (data.error || "Erro");
+  if (status === 200) {
+    document.getElementById("stepEmail").classList.add("hidden");
+    document.getElementById("otpBox").classList.remove("hidden");
+  }
+}
+
+async function verifyOtp() {
+  const email = document.getElementById("authEmail").value.trim();
+  const code = document.getElementById("authCode").value.trim();
+  const { status, data } = await api("/api/auth/verify-otp", { method:"POST", body: JSON.stringify({email, code}) });
+  if (status === 200) showApp();
+  else document.getElementById("authMsg").textContent = data.error || "Código inválido";
+}
+
+async function logout() {
+  await api("/api/auth/logout", { method:"POST" });
+  location.reload();
+}
+
+async function showApp() {
+  document.getElementById("authCard").classList.add("hidden");
+  document.getElementById("appBox").classList.remove("hidden");
+  await loadSig();
+  await loadInboxes();
+  await loadMessages();
+  connectLive();
+}
+
+let pollTimer = null;
+
+function connectLive() {
+  if (evtSrc) evtSrc.close();
+  evtSrc = new EventSource("/api/events");
+  evtSrc.onopen = () => {
+    const d = document.getElementById("liveDot");
+    if (d) { d.textContent = "● Live"; d.style.color = "var(--ok)"; }
+  };
+  evtSrc.onerror = () => {
+    const d = document.getElementById("liveDot");
+    if (d) { d.textContent = "● Sync"; d.style.color = "var(--mut)"; }
+  };
+  evtSrc.addEventListener("message", (e) => {
+    const m = JSON.parse(e.data);
+    loadInboxes();
+    if (m.inbox_address === curInbox && m.direction === curDir) loadMessages();
+  });
+  if (!pollTimer) {
+    pollTimer = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        loadInboxes();
+        loadMessages();
+      }
+    }, 5000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        loadInboxes();
+        loadMessages();
+      }
+    });
+  }
+}
+
+function toggleSigPanel() { document.getElementById("sigPanel").classList.toggle("hidden"); }
+
+async function loadSig() {
+  const { data } = await api("/api/signature");
+  const v = data.vars || {};
+  ["sig_name","sig_role","sig_phone","sig_location","sig_website","sig_logo","sig_banner"].forEach(k => {
+    document.getElementById(k).value = v[k] || "";
+  });
+  previewSig();
+}
+
+function uploadSigImg(input, targetId) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { document.getElementById(targetId).value = r.result; previewSig(); };
+  r.readAsDataURL(f);
+}
+
+function clearSigImg(targetId) {
+  document.getElementById(targetId).value = "";
+  previewSig();
+}
+
+function previewSig() {
+  const n = escHtml(document.getElementById("sig_name").value);
+  const r = escHtml(document.getElementById("sig_role").value);
+  const p = escHtml(document.getElementById("sig_phone").value);
+  const l = escHtml(document.getElementById("sig_location").value);
+  const w = escHtml(document.getElementById("sig_website").value);
+  const logo = document.getElementById("sig_logo").value;
+  const banner = document.getElementById("sig_banner").value;
+  const em = escHtml(curInbox || "geral@ferreirakorp.com");
+  const logoHtml = logo ? `<img src="${logo}" width="56" height="56" style="border-radius:8px;object-fit:cover;display:block;margin:8px 0" />` : "";
+  const bannerHtml = banner ? `<div style="margin-top:8px"><img src="${banner}" style="max-width:320px;width:100%;height:auto;border-radius:6px;display:block" /></div>` : "";
+  document.getElementById("sigPreview").innerHTML =
+    `<strong>${n}</strong><br><span class="mut">${r}</span>${logoHtml}<br><strong>${l}</strong><br>${p}<br><span style="color:var(--acc)">${em} | ${w}</span>${bannerHtml}`;
+}
+
+async function saveSig() {
+  const payload = {};
+  ["sig_name","sig_role","sig_phone","sig_location","sig_website","sig_logo","sig_banner"].forEach(k => {
+    payload[k] = document.getElementById(k).value;
+  });
+  await api("/api/signature", { method:"POST", body: JSON.stringify(payload) });
+  previewSig();
+}
+
+async function loadInboxes() {
+  const { data } = await api("/api/inboxes");
+  inboxesCache = data.inboxes || [];
+  if (!inboxesCache.find(i => i.address === curInbox)) curInbox = inboxesCache.length ? inboxesCache[0].address : "";
+  document.getElementById("inboxList").innerHTML = inboxesCache.map(i =>
+    `<span class="pill ${i.address===curInbox?'active':''}" onclick="selectInbox('${i.address}')">${i.address}` +
+    `<span class="del" onclick="event.stopPropagation();deleteInbox('${i.address}')">×</span></span>`
+  ).join("");
+  document.getElementById("fromAddr").innerHTML = inboxesCache.map(i => `<option value="${i.address}">${i.address}</option>`).join("");
+  if (curInbox) document.getElementById("fromAddr").value = curInbox;
+  renderInboxSigToggle();
+  syncComposeSig();
+}
+
+function renderInboxSigToggle() {
+  const obj = inboxesCache.find(i => i.address === curInbox);
+  if (!obj) { document.getElementById("inboxSigRow").innerHTML = ""; return; }
+  const on = !!obj.use_signature;
+  document.getElementById("inboxSigRow").innerHTML =
+    `Assinatura padrão para <strong>${obj.address}</strong>: ` +
+    `<button class="btn sm ${on?'':'sec'}" onclick="toggleInboxSig('${obj.address}', ${!on})">${on?'Ativa (1-clique para desligar)':'Desligada (1-clique para ligar)'}</button>`;
+}
+
+function syncComposeSig() {
+  const from = document.getElementById("fromAddr").value;
+  const obj = inboxesCache.find(i => i.address === from);
+  if (obj) {
+    document.getElementById("includeSig").checked = !!obj.use_signature;
+    document.getElementById("fromName").value = obj.display_name || document.getElementById("sig_name").value || "";
+  }
+}
+
+async function toggleInboxSig(address, val) {
+  await api("/api/inboxes/toggle-signature", { method:"POST", body: JSON.stringify({address, use_signature: val}) });
+  await loadInboxes();
+}
+
+function selectInbox(addr) { curInbox = addr; loadInboxes(); loadMessages(); previewSig(); }
+function setDir(d) {
+  curDir = d;
+  document.getElementById("tabIn").className = d==="in" ? "btn" : "btn sec";
+  document.getElementById("tabOut").className = d==="out" ? "btn" : "btn sec";
+  loadMessages();
+}
+
+async function createInbox() {
+  const address = document.getElementById("newInbox").value.trim();
+  if (!address) return;
+  await api("/api/inboxes", { method:"POST", body: JSON.stringify({address}) });
+  document.getElementById("newInbox").value = "";
+  await loadInboxes();
+}
+
+async function deleteInbox(address) {
+  await api("/api/inboxes/delete", { method:"POST", body: JSON.stringify({address}) });
+  await loadInboxes();
+  await loadMessages();
+}
+
+function replyTo(fromAddr, subj) {
+  document.getElementById("toAddr").value = fromAddr;
+  document.getElementById("subj").value = subj.startsWith("Re:") ? subj : "Re: " + subj;
+  document.getElementById("bodyTxt").focus();
+}
+
+async function sendMail() {
+  const payload = {
+    from: document.getElementById("fromAddr").value,
+    from_name: document.getElementById("fromName").value.trim(),
+    to: document.getElementById("toAddr").value.trim(),
+    subject: document.getElementById("subj").value.trim(),
+    body: document.getElementById("bodyTxt").value,
+    include_signature: document.getElementById("includeSig").checked,
+    images: composeImages
+  };
+  const { data } = await api("/api/messages/send", { method:"POST", body: JSON.stringify(payload) });
+  document.getElementById("sendMsg").textContent = data.ok ? `Enviado (${data.status})` : (data.error || "Erro");
+  if (data.ok) {
+    document.getElementById("bodyTxt").value = "";
+    composeImages = [];
+    renderComposeImages();
+    if (curDir==="out") loadMessages();
+  }
+}
+
+async function loadMessages() {
+  const { data } = await api(`/api/messages?inbox=${encodeURIComponent(curInbox)}&direction=${curDir}`);
+  const msgs = data.messages || [];
+  document.getElementById("msgList").innerHTML = msgs.length ? msgs.map(m => {
+    let imgs = [];
+    try { imgs = JSON.parse(m.images_json || "[]"); } catch(_) {}
+    const imgsHtml = Array.isArray(imgs) && imgs.length
+      ? `<div class="msg-imgs">${imgs.map(src => `<img src="${src}" loading="lazy" />`).join("")}</div>`
+      : "";
+    return `<div class="msg"><div class="row"><div><strong>${escHtml(m.subject || "(sem assunto)")}</strong> <span class="mut">• ${escHtml(m.relay_status)}</span></div>` +
+      `${m.direction==='in' ? `<button class="btn sec sm" onclick="replyTo('${escHtml(m.from_addr)}','${escHtml((m.subject||'').replace(/'/g,''))}')">Responder</button>` : ''}</div>` +
+      `<div class="mut">${escHtml(m.from_addr)} → ${escHtml(m.to_addr)}</div>` +
+      `<div style="margin-top:4px;white-space:pre-wrap">${escHtml(m.body_text)}</div>${imgsHtml}</div>`;
+  }).join("") : "<span class='mut'>Sem mensagens.</span>";
+}
+
+init();
+</script>
+</body>
+</html>

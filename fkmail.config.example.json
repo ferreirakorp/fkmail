@@ -1,0 +1,33 @@
+{
+  "service_name": "fkmail",
+  "port": 8025,
+  "db_path": "./mail.db",
+  "domain": "example.com",
+  "allow_custom_domains": false,
+  "allowed_login_emails": [
+    "admin@gmail.com"
+  ],
+  "default_inboxes": [
+    { "address": "info@example.com", "label": "Info" },
+    { "address": "support@example.com", "label": "Support" }
+  ],
+  "relay": {
+    "relay_secret": "change-me-relay-secret",
+    "postal_url": "",
+    "postal_api_key": "",
+    "smtp_host": "",
+    "smtp_port": 587,
+    "smtp_user": "",
+    "smtp_pass": "",
+    "smtp_from": "noreply@example.com"
+  },
+  "signature": {
+    "sig_name": "Admin",
+    "sig_role": "Support",
+    "sig_phone": "",
+    "sig_website": "example.com",
+    "sig_location": "",
+    "sig_logo": "",
+    "sig_banner": ""
+  }
+}

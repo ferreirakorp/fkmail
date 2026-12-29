@@ -1,0 +1,7 @@
+mail.db
+*.db
+.env
+fkmail.config.json
+__pycache__/
+*.pyc
+data/

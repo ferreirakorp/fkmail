@@ -1,0 +1,12 @@
+services:
+  fkmail:
+    build: .
+    container_name: fkmail
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8025}:8025"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/data
+      - ./fkmail.config.json:/app/fkmail.config.json:ro
