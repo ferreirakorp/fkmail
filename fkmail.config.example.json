@@ -3,10 +3,9 @@
   "port": 8025,
   "db_path": "./mail.db",
   "domain": "example.com",
-  "allow_custom_domains": false,
-  "allowed_login_emails": [
-    "admin@gmail.com"
-  ],
+  "allow_custom_domains": true,
+  "allow_any_login": true,
+  "allowed_login_emails": [],
   "default_inboxes": [
     { "address": "info@example.com", "label": "Info" },
     { "address": "support@example.com", "label": "Support" }

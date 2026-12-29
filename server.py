@@ -47,7 +47,8 @@ PORT = int(os.environ.get("PORT", str(CFG.get("port", 8025))))
 DB_PATH = os.environ.get("DB_PATH", CFG.get("db_path", str(Path(__file__).parent / "mail.db")))
 STATIC_DIR = Path(__file__).parent / "static"
 MAIL_DOMAIN = os.environ.get("MAIL_DOMAIN", CFG.get("domain", "example.com")).strip().lower().lstrip("@")
-ALLOW_CUSTOM_DOMAINS = os.environ.get("ALLOW_CUSTOM_DOMAINS", str(CFG.get("allow_custom_domains", False))).lower() in ("1", "true", "yes")
+ALLOW_CUSTOM_DOMAINS = os.environ.get("ALLOW_CUSTOM_DOMAINS", str(CFG.get("allow_custom_domains", True))).lower() in ("1", "true", "yes")
+ALLOW_ANY_LOGIN = os.environ.get("ALLOW_ANY_LOGIN", str(CFG.get("allow_any_login", True))).lower() in ("1", "true", "yes")
 RELAY_SECRET = os.environ.get("RELAY_SECRET", _relay_cfg.get("relay_secret", "change-me-relay-secret"))
 POSTAL_URL = os.environ.get("POSTAL_URL", _relay_cfg.get("postal_url", "")).rstrip("/")
 POSTAL_API_KEY = os.environ.get("POSTAL_API_KEY", _relay_cfg.get("postal_api_key", ""))
@@ -61,7 +62,7 @@ _env_allowed = os.environ.get("ALLOWED_EMAILS", "").strip()
 if _env_allowed:
     ALLOWED_EXACT = {e.strip().lower() for e in _env_allowed.split(",") if e.strip()}
 else:
-    ALLOWED_EXACT = {e.strip().lower() for e in (CFG.get("allowed_login_emails") or ["admin@gmail.com"]) if e.strip()}
+    ALLOWED_EXACT = {e.strip().lower() for e in (CFG.get("allowed_login_emails") or []) if e.strip()}
 DB_LOCK = threading.Lock()
 SSE_CLIENTS: list[queue.Queue] = []
 SSE_LOCK = threading.Lock()
@@ -81,7 +82,12 @@ def broadcast_event(event: str, payload: dict):
 
 
 def is_allowed_email(email: str) -> bool:
-    return email.strip().lower() in ALLOWED_EXACT
+    cleaned = email.strip().lower()
+    if not cleaned or "@" not in cleaned:
+        return False
+    if ALLOW_ANY_LOGIN or not ALLOWED_EXACT:
+        return True
+    return cleaned in ALLOWED_EXACT
 
 
 def get_db():

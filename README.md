@@ -4,10 +4,10 @@ Ultra-lightweight, zero-dependency Python 3 mail server + OTP-protected PWA that
 
 ## Features
 - **Zero external Python dependencies** (Python 3 stdlib + SQLite only — ~15 MB RAM).
-- **Custom Inboxes:** Create & manage custom addresses on your domain (e.g., `info@yourdomain.com`, `support@yourdomain.com`) or enable `allow_custom_domains: true`.
+- **Custom Inboxes (Any Domain):** Create & manage custom addresses on **any domain** out of the box (`allow_custom_domains: true`), or lock it down to a single `domain`.
 - **2-Way Relay:** Outbound via **Postal API** or **SMTP**, inbound via `POST /api/relay/inbound` (`X-Relay-Secret`).
 - **Real-time SSE + PWA:** Live inbox updates and installable web app (`static/`).
-- **Strict OTP Auth:** Restricts login to `allowed_login_emails` configured in `fkmail.config.json` or `.env`.
+- **Open or Restricted OTP Auth:** Open to any email by default (`allow_any_login: true`), or restrict login to `allowed_login_emails` in `fkmail.config.json` / `.env`.
 
 ## Quick Start (Any Server or Android Termux)
 
